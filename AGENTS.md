@@ -1,6 +1,6 @@
 # PROJECT AGENTS
 
-NOTE TO AI: This file is symlinked to CLAUDE.md and GEMINI.md. When modifying this file, preserve all sections, including those intended for other AI tools. Do not overwrite the entire file; only edit relevant sections and specify if the operation is unique to which AI tool.
+NOTE TO AI: CLAUDE.md is a symlink to this file. When modifying this file, preserve all sections, including those intended for other AI tools. Do not overwrite the entire file; only edit relevant sections and specify if the operation is unique to which AI tool.
 
 ## Project Overview
 
@@ -52,6 +52,12 @@ dotnet reportgenerator \
 ```
 
 Tests are located in `tests/Synology.Photos.Slideshow.Api.Tests/UnitTests/` and organized by component: `AuthTests`, `ExtensionsTests`, `MessagingTests`, `ProvidersTests`, `ServicesTests`, and `ValidatorsTests`.
+
+## Commit Messages
+
+- Start with a concise, imperative subject that describes the change. Use a plain subject such as `Automate thumbnail deletion in FileProcessor`.
+- For multi-part changes, leave a blank line after the subject and summarize the key changes in a `-` bullet list. A subject alone is enough for a simple change.
+- Omit all Git trailers, including `Co-Authored-By` and `Signed-off-by`.
 
 ## Architecture
 
