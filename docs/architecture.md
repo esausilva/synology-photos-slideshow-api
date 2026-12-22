@@ -149,7 +149,7 @@ sequenceDiagram
 
 ### 4. Bulk Delete Photos (`POST /photos/bulk-delete`)
 
-Deletes specific photos from the local cache.
+Deletes specific photos from the local cache and queues a debounced refresh.
 
 ```mermaid
 sequenceDiagram
@@ -157,14 +157,20 @@ sequenceDiagram
     participant EP as DeletePhotos Endpoint
     participant Svc as PhotosService
     participant FS as Local File System
+    participant Chan as PhotoRefreshSignalChannel
+    participant Worker as PhotoRefreshWorker
     participant Sig as SignalR Hub
+    participant Others as Other Clients
 
-    Client->>EP: POST /photos/bulk-delete (PhotoNames)
+    Client->>EP: POST /photos/bulk-delete (PhotoNames, SignalRConnectionId)
     EP->>Svc: GetSlides() to verify existence
     EP->>FS: Delete Files
-    EP->>Sig: Invoke RefreshSlideshow
-    Sig-->>Client: RefreshSlideshow
+    EP->>Chan: Publish(SignalRConnectionId)
     EP-->>Client: 200 OK (Unmatched List)
+    Worker->>Chan: Read signals
+    Worker->>Worker: Wait for the configured quiet period
+    Worker->>Sig: Invoke RefreshSlideshow & RefreshGallery
+    Sig-->>Others: RefreshSlideshow, RefreshGallery
 ```
 
 ### 5. Scheduled Job (`Hangfire`)
@@ -225,8 +231,8 @@ sequenceDiagram
     participant EP as ToggleFavorite Endpoint
     participant FP as FileProcessor
     participant FS as Local File System
-    participant Chan as FavoritesRefreshSignalChannel
-    participant Worker as FavoritesRefreshWorker
+    participant Chan as PhotoRefreshSignalChannel
+    participant Worker as PhotoRefreshWorker
     participant Sig as SignalR Hub
     participant Others as Other Clients
 

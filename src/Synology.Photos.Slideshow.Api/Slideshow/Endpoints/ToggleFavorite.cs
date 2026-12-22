@@ -12,7 +12,7 @@ public static class ToggleFavorite
 {
     public static async Task<IResult> PostAsync([FromBody] ToggleFavoriteRequest request,
         IFileProcessor fileProcessor,
-        IFavoritesRefreshSignalChannel signalChannel,
+        IPhotoRefreshSignalChannel signalChannel,
         IValidator<ToggleFavoriteRequest> validator,
         CancellationToken cancellationToken)
     {
@@ -26,7 +26,7 @@ public static class ToggleFavorite
         if (newFileName is null)
             return Results.NotFound();
 
-        await signalChannel.PublishAsync(request.SignalRConnectionId, cancellationToken);
+        await signalChannel.PublishAsync(request.SignalRConnectionId);
 
         return Results.Ok(new ToggleFavoriteResponse(newFileName));
     }

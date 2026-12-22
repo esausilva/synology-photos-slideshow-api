@@ -254,6 +254,7 @@ The request body is a JSON object:
 Behavior:
 - Validates the request using Fluent Validation (e.g., `PhotoNames` is mandatory).
 - Deletes only from the local slideshow folder (not from the original NAS location).
+- Batches the SignalR refresh notifications using `FavoritesWatcherOptions.DebounceDelayInSeconds`. The requester is excluded when all changes in the batch came from its connection.
 - Returns a list of `unmatchedPhotos`.
 - Returns `404` if nothing matched.
 
@@ -326,7 +327,7 @@ Behavior:
 - If a photo or thumbnail with the same name already exists at the destination, a counter suffix is appended to both files, e.g. `IMG_20170211_121449-2.webp` and `IMG_20170211_121449-2__thumb.webp`.
 - If the photo is already in the destination folder, nothing is moved and the current name is returned.
 - Returns the final photo file name, which can differ from the requested one when a suffix was added.
-- Clients are notified with `RefreshSlideshow` and `RefreshGallery`. The notification is debounced using `FavoritesWatcherOptions.DebounceDelayInSeconds`, so consecutive toggles send a single refresh. The requester is excluded, unless more than one client toggled favorites during the debounce window.
+- Clients receive `RefreshSlideshow` and `RefreshGallery` after the debounce interval. The requester is excluded when all changes in the batch came from its connection.
 
 #### Response Codes
 
@@ -423,7 +424,7 @@ Photos can also be moved into or out of the `favorites` folder from the client's
 
 | Option                   | Type    | Description                                                                 | Default |
 |:-------------------------|:--------|:----------------------------------------------------------------------------|:--------|
-| `DebounceDelayInSeconds` | Integer | Seconds to wait for "silence" before starting processing after a file event, or before notifying clients after favorite toggles. | `10`    |
+| `DebounceDelayInSeconds` | Integer | Quiet period before processing favorites folder events or sending refresh notifications for photo deletions and favorite toggles. | `10`    |
 
 Example configuration in `appsettings.json`:
 
@@ -504,7 +505,7 @@ Update the following app settings in `appsettings.json` or create a .NET User Se
 | `PhotoDownloadScheduledJobOptions.Hour`       | Hour of the day to run the job (24-hour format)                  | 0-23                                                                               |
 | `PhotoDownloadScheduledJobOptions.Minute`     | Minute of the hour to run the job                                | 0-59                                                                               |
 | `PhotoDownloadScheduledJobOptions.TimeZoneId` | IANA time zone ID used to schedule the job                       | e.g., `America/Chicago`, `America/New_York`                                        |
-| `FavoritesWatcherOptions.DebounceDelayInSeconds` | Seconds to wait before processing after a file change, or before notifying clients after favorite toggles | **10** (default)                                                                   |
+| `FavoritesWatcherOptions.DebounceDelayInSeconds` | Quiet period before processing favorites folder events or sending refresh notifications for photo deletions and favorite toggles | **10** (default)                                                                   |
 | `ConnectionStrings.Redis`                   | Redis connection string                                          | e.g.,`localhost:6379,abortConnect=false,connectTimeout=10000`                      |
 
 Refer to [Endpoints](#endpoints) on how to call the API endpoints.
@@ -524,9 +525,9 @@ The Dockerfile creates `/app/slides` (`SynoApiOptions.DownloadAbsolutePath`) and
 
 The [docker-compose.yaml](docker-compose.yaml) file is setting up an environment variable for the `SynoApiOptions.DownloadAbsolutePath` folder pointing to `/app/slides`.
 
-I suggest creating a `docker-compose.local.yml` file to override some of the other app settings variables. Which is what I am doing, but not including in the repo.
+I suggest creating a `docker-compose.local.yaml` file to override some of the other app settings variables. Which is what I am doing, but not including in the repo.
 
-Sample `docker-compose.local.yml` override:
+Sample `docker-compose.local.yaml` override:
 
 ```yaml
 services:

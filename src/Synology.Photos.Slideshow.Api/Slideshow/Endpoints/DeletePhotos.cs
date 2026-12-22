@@ -1,9 +1,8 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.SignalR;
 using Synology.Photos.Slideshow.Api.Extensions;
 using Synology.Photos.Slideshow.Api.Slideshow.Endpoints.Request;
-using Synology.Photos.Slideshow.Api.Slideshow.Hubs;
+using Synology.Photos.Slideshow.Api.Slideshow.Messaging;
 using Synology.Photos.Slideshow.Api.Slideshow.Services;
 
 namespace Synology.Photos.Slideshow.Api.Slideshow.Endpoints;
@@ -13,7 +12,7 @@ public static class DeletePhotos
     public static async Task<IResult> PostAsync([FromBody] DeletePhotosRequest request,
         IPhotosService photosService, 
         IFileProcessor fileProcessor,
-        IHubContext<SlideshowHub, ISlideshowHub> hubContext,
+        IPhotoRefreshSignalChannel signalChannel,
         IValidator<DeletePhotosRequest> validator,
         CancellationToken cancellationToken)
     {
@@ -35,10 +34,7 @@ public static class DeletePhotos
 
         await fileProcessor.DeletePhotos(photosToDelete, cancellationToken);
 
-        if (request.SignalRConnectionId is not null)
-            await hubContext.Clients.AllExcept(request.SignalRConnectionId).RefreshSlideshow();
-        else
-            await hubContext.Clients.All.RefreshSlideshow();
+        await signalChannel.PublishAsync(request.SignalRConnectionId);
         
         return Results.Ok(new { unmatchedPhotos });
     }

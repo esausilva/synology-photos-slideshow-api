@@ -31,6 +31,70 @@ docker-compose build
 docker push esausilva/synology.photos.slideshow.api:latest
 ```
 
+## Release Tags
+
+Use a `vMAJOR.MINOR.PATCH` tag. Bump the patch version for fixes, the minor version for backward-compatible features, or the major version for breaking changes.
+
+From this repo, fetch the existing tags and confirm that `origin/main` points to the commit you want to release.
+
+```bash
+git fetch --tags origin
+git tag --list 'v*.*.*' --sort=-version:refname
+git log -1 --oneline origin/main
+```
+
+Replace the example version with the selected version, then create and push the annotated tag.
+
+```bash
+release_tag=v1.2.3
+git tag -a "$release_tag" origin/main -m "Release $release_tag"
+git push origin "refs/tags/$release_tag"
+```
+
+Pushing a tag matching `v*.*.*` starts the **Build and Publish Docker Image** workflow. It builds `linux/amd64` and `linux/arm64` images from the tagged commit and publishes them to Docker Hub as `esausilva/synology.photos.slideshow.api`. For a stable tag such as `v1.2.3`, the image tags are `1.2.3`, `1.2`, `1`, and `latest`. [Workflow configuration](.github/workflows/docker-publish.yml)
+
+Check the run for the tag in GitHub **Actions** and confirm that it succeeds before publishing the [GitHub release notes](#github-release-notes).
+
+## GitHub Release Notes
+
+Use the latest pushed release tag as the target and the preceding release tag on the same history as the comparison base. Review the full commit range and inspect the diff so the notes cover all changes that shipped, including fixes, features, dependencies, deployment, and documentation. Replace both example tags with the actual tags.
+
+```bash
+git fetch --tags origin
+previous_tag=v1.1.0
+release_tag=v1.2.3
+git log --format='%h %s%n%b' "${previous_tag}..${release_tag}"
+git diff --stat "$previous_tag" "$release_tag"
+```
+
+Use a title in the form `vX.Y.Z - Short Release Summary`. Follow the headings and bold bullet labels from the [v1.0.0 release](https://github.com/esausilva/synology-photos-slideshow-api/releases/tag/v1.0.0). Keep the title and body emoji-free. Group related changes in the bullets and use the actual version without the leading `v` in the versioned Docker pull command.
+
+````markdown
+## Overview
+
+Summarize the release in a short paragraph.
+
+## Key Capabilities
+
+* **Change summary**: Describe the change and its impact.
+
+## Docker Image
+
+The image is available on Docker Hub.
+
+```bash
+docker pull esausilva/synology.photos.slideshow.api:1.2.3
+docker pull esausilva/synology.photos.slideshow.api:latest
+```
+````
+
+After the Docker publish workflow succeeds, save the reviewed notes to a Markdown file and publish them using the existing tag. Replace the example title and file path as needed.
+
+```bash
+release_title="$release_tag - Short Release Summary"
+gh release create "$release_tag" --verify-tag --title "$release_title" --notes-file release-notes.md
+```
+
 ## Testing
 
 Unit tests are written using **TUnit** and **NSubstitute**.
@@ -119,9 +183,9 @@ Photo download is async: endpoint queues work into a `System.Threading.Channels`
 
 - **Slideshow/Endpoints/** — Minimal API endpoint handlers (`GetSlides`, `DownloadPhotos`, `DeletePhotos`, `Thumbnails`, `ToggleFavorite`)
 - **Slideshow/Services/** — Core business logic: NAS search, file download/extraction, WebP conversion, EXIF metadata, geolocation
-- **Slideshow/BackgroundServices/** — Channel consumers (`PhotoProcessingWorker`, `ThumbnailProcessingWorker`, `FavoritesRefreshWorker`) and directory monitors (`FavoritesFolderWatcherWorker`) with Polly retry. `FavoritesRefreshWorker` debounces favorite toggle signals and sends `RefreshSlideshow`/`RefreshGallery`
+- **Slideshow/BackgroundServices/** — Channel consumers (`PhotoProcessingWorker`, `ThumbnailProcessingWorker`, `PhotoRefreshWorker`) and directory monitors (`FavoritesFolderWatcherWorker`) with Polly retry. `PhotoRefreshWorker` debounces refresh notifications after photo deletions and favorite toggles.
 - **Slideshow/Jobs/** — Hangfire scheduled job (`PhotoDownloadJob`) for weekly auto-downloads
-- **Slideshow/Messaging/** — Channel abstractions (`IPhotoProcessingChannel`, `IPhotoThumbnailProcessingChannel`, `IFavoritesRefreshSignalChannel`)
+- **Slideshow/Messaging/** — Channel abstractions (`IPhotoProcessingChannel`, `IPhotoThumbnailProcessingChannel`, `IPhotoRefreshSignalChannel`)
 - **Slideshow/Auth/** — Two auth patterns: `ISynologyAuthenticationContext` (scoped, from HTTP context) and `IBackgroundJobSynologyAuthentication` (transient, re-authenticates for background jobs)
 - **Extensions/** — Service registration (`ConfigurationExtensions`), route mapping (`ConfigureEndpointsExtensions`), Hangfire setup
 - **Configuration/** — Options classes bound from `appsettings.json` sections

@@ -2,11 +2,11 @@ using System.Threading.Channels;
 
 namespace Synology.Photos.Slideshow.Api.Slideshow.Messaging;
 
-public sealed class FavoritesRefreshSignalChannel : IFavoritesRefreshSignalChannel
+public sealed class PhotoRefreshSignalChannel : IPhotoRefreshSignalChannel
 {
     private readonly Channel<string?> _channel;
 
-    public FavoritesRefreshSignalChannel()
+    public PhotoRefreshSignalChannel()
     {
         _channel = Channel.CreateUnbounded<string?>(new UnboundedChannelOptions
         {

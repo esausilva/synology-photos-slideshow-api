@@ -2,12 +2,12 @@ using Synology.Photos.Slideshow.Api.Slideshow.Messaging;
 
 namespace Synology.Photos.Slideshow.Api.Tests.UnitTests.MessagingTests;
 
-public class FavoritesRefreshSignalChannelTests
+public class PhotoRefreshSignalChannelTests
 {
     [Test]
     public async Task Assert_PublishAsync_Makes_Connection_Ids_Available_In_Order()
     {
-        var channel = new FavoritesRefreshSignalChannel();
+        var channel = new PhotoRefreshSignalChannel();
 
         await channel.PublishAsync("connection-1");
         await channel.PublishAsync(null);

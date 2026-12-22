@@ -6,18 +6,18 @@ using Synology.Photos.Slideshow.Api.Slideshow.Messaging;
 
 namespace Synology.Photos.Slideshow.Api.Slideshow.BackgroundServices;
 
-public sealed partial class FavoritesRefreshWorker : BackgroundService
+public sealed partial class PhotoRefreshWorker : BackgroundService
 {
-    private readonly IFavoritesRefreshSignalChannel _signalChannel;
+    private readonly IPhotoRefreshSignalChannel _signalChannel;
     private readonly IOptionsMonitor<FavoritesWatcherOptions> _watcherOptions;
     private readonly IHubContext<SlideshowHub, ISlideshowHub> _hubContext;
-    private readonly ILogger<FavoritesRefreshWorker> _logger;
+    private readonly ILogger<PhotoRefreshWorker> _logger;
 
-    public FavoritesRefreshWorker(
-        IFavoritesRefreshSignalChannel signalChannel,
+    public PhotoRefreshWorker(
+        IPhotoRefreshSignalChannel signalChannel,
         IOptionsMonitor<FavoritesWatcherOptions> watcherOptions,
         IHubContext<SlideshowHub, ISlideshowHub> hubContext,
-        ILogger<FavoritesRefreshWorker> logger)
+        ILogger<PhotoRefreshWorker> logger)
     {
         _signalChannel = signalChannel;
         _watcherOptions = watcherOptions;
@@ -26,24 +26,23 @@ public sealed partial class FavoritesRefreshWorker : BackgroundService
     }
 
     /// <summary>
-    /// Consumes favorite toggle signals and notifies clients to refresh. Uses the same debounce mechanism as
-    /// <see cref="FavoritesFolderWatcherWorker"/>: every new signal resets the timer, so consecutive toggles
-    /// result in a single refresh once a period of silence is reached.
+    /// Notifies clients after a quiet period following deletions and favorite toggles.
+    /// Each new signal restarts the debounce delay.
     /// </summary>
     /// <param name="stoppingToken">Triggered when the application host is performing a graceful shutdown.</param>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("FavoritesRefreshWorker started");
+        _logger.LogInformation("PhotoRefreshWorker started");
 
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                // 1. Wait for a signal that a favorite was toggled
+                // 1. Wait for a signal that photos changed
                 if (!await _signalChannel.WaitToReadAsync(stoppingToken))
                     break;
 
-                var senderConnectionIds = new HashSet<string>();
+                var senderConnectionIds = new HashSet<string?>();
                 DrainSignals(senderConnectionIds);
 
                 // 2. Debounce: Wait for a period of silence
@@ -85,30 +84,28 @@ public sealed partial class FavoritesRefreshWorker : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in FavoritesRefreshWorker");
+                _logger.LogError(ex, "Error in PhotoRefreshWorker");
             }
         }
 
-        _logger.LogInformation("FavoritesRefreshWorker stopped");
+        _logger.LogInformation("PhotoRefreshWorker stopped");
     }
 
-    private void DrainSignals(HashSet<string> senderConnectionIds)
+    private void DrainSignals(HashSet<string?> senderConnectionIds)
     {
         while (_signalChannel.TryRead(out var connectionId))
         {
-            if (!string.IsNullOrWhiteSpace(connectionId))
-                senderConnectionIds.Add(connectionId);
+            senderConnectionIds.Add(string.IsNullOrWhiteSpace(connectionId) ? null : connectionId);
         }
     }
 
     /// <summary>
-    /// Excludes the sender only when a single client toggled favorites during the debounce window.
-    /// With multiple senders, each one needs to see the others' changes, so every client is refreshed.
+    /// Excludes the requester when every change in the batch came from the same known connection.
     /// </summary>
-    private async Task NotifyClients(HashSet<string> senderConnectionIds)
+    private async Task NotifyClients(HashSet<string?> senderConnectionIds)
     {
-        var clients = senderConnectionIds.Count == 1
-            ? _hubContext.Clients.AllExcept(senderConnectionIds.First())
+        var clients = senderConnectionIds.Count == 1 && senderConnectionIds.Single() is { } connectionId
+            ? _hubContext.Clients.AllExcept(connectionId)
             : _hubContext.Clients.All;
 
         await clients.RefreshSlideshow();
