@@ -1,5 +1,6 @@
 using FluentValidation.Results;
 using Synology.Photos.Slideshow.Api.Extensions;
+using Synology.Photos.Slideshow.Api.Slideshow.Endpoints.Request;
 
 namespace Synology.Photos.Slideshow.Api.Tests.UnitTests.ExtensionsTests;
 
@@ -20,9 +21,10 @@ public class ValidationResultExtensionsTests
     [Test]
     public async Task Assert_BuildValidationErrors_Groups_Errors_By_PropertyName()
     {
+        const string photoPathsProperty = nameof(DeletePhotosRequest.PhotoPaths);
         var result = new ValidationResult([
-            new ValidationFailure("PhotoNames", "must not be null"),
-            new ValidationFailure("PhotoNames", "must have at least one item"),
+            new ValidationFailure(photoPathsProperty, "must not be null"),
+            new ValidationFailure(photoPathsProperty, "must have at least one item"),
             new ValidationFailure("SignalRConnectionId", "invalid id")
         ]);
 
@@ -30,14 +32,14 @@ public class ValidationResultExtensionsTests
 
         await Assert
             .That(errors)
-            .ContainsKey("PhotoNames");
+            .ContainsKey(photoPathsProperty);
 
         await Assert
-            .That(errors["PhotoNames"].Length)
+            .That(errors[photoPathsProperty].Length)
             .IsEqualTo(2);
 
         await Assert
-            .That(errors["PhotoNames"])
+            .That(errors[photoPathsProperty])
             .Contains("must not be null")
             .And
             .Contains("must have at least one item");

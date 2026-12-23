@@ -214,7 +214,7 @@ Photo download is async: endpoint queues work into a `System.Threading.Channels`
 | GET | `/photos/download` | Trigger async photo download (returns 204) |
 | GET | `/photos/slides` | Get photo metadata with URLs, dates, locations |
 | GET | `/photos/thumbnails` | Get thumbnail relative URLs |
-| POST | `/photos/bulk-delete` | Delete photos by name |
+| POST | `/photos/bulk-delete` | Delete photos by case-sensitive relative paths in `photoPaths` |
 | POST | `/photos/favorite` | Move a photo in or out of the favorites folder |
 | GET | `/jobs` | Hangfire dashboard |
 

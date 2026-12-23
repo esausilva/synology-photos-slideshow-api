@@ -3,28 +3,29 @@
 ### Download Photos
 # Triggers an asynchronous download of random photos from the NAS.
 # Returns 204 No Content on success.
-GET {{baseUrl}}/photos/download
+GET {{baseUrl}}/photos/download HTTP/1.1
 Accept: application/json
 
 ### Get Slides
 # Retrieves a list of photo metadata including relative URLs and EXIF data.
-GET {{baseUrl}}/photos/slides
+GET {{baseUrl}}/photos/slides HTTP/1.1
 Accept: application/json
 
 ### Get Thumbnails
 # Retrieves a list of relative URLs for photo thumbnails.
-GET {{baseUrl}}/photos/thumbnails
+GET {{baseUrl}}/photos/thumbnails HTTP/1.1
 Accept: application/json
 
 ### Bulk Delete Photos
-# Deletes specified photos from the local storage.
-POST {{baseUrl}}/photos/bulk-delete
+# Deletes photos by case-sensitive paths relative to the slideshow folder.
+POST {{baseUrl}}/photos/bulk-delete HTTP/1.1
 Content-Type: application/json
 Accept: application/json
 
 {
-  "photoNames": [
-    "IMG_20171125_191836.webp"
+  "photoPaths": [
+    "20240303_154856.webp",
+    "favorites/20240818_154700.webp"
   ],
   "signalRConnectionId": null
 }

@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
+using Synology.Photos.Slideshow.Api.Constants;
 using Synology.Photos.Slideshow.Api.Extensions;
 using Synology.Photos.Slideshow.Api.Slideshow.Endpoints.Request;
 using Synology.Photos.Slideshow.Api.Slideshow.Messaging;
@@ -20,22 +21,24 @@ public static class DeletePhotos
 
         if (!validationResult.IsValid)
             return Results.ValidationProblem(validationResult.BuildValidationErrors());
-        
+
         var slides = await photosService.GetSlides(includeThumbnails: true, cancellationToken);
-        var unmatchedPhotos = 
-            (from currentPhoto in request.PhotoNames
-                let photoExists = slides.Any(s => s.RelativeUrl.Contains(currentPhoto, StringComparison.OrdinalIgnoreCase)) 
-                where !photoExists 
-                select currentPhoto).ToList();
-        var photosToDelete = request.PhotoNames.Where(p => !unmatchedPhotos.Contains(p)).ToList();
-        
+        var slideUrls = slides.Select(slide => slide.RelativeUrl).ToHashSet(StringComparer.Ordinal);
+        var photosToDelete = request.PhotoPaths
+            .Where(path => slideUrls.Contains($"{SlideshowConstants.BaseRoute}/{path}"))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
         if (photosToDelete.Count == 0)
             return Results.NotFound();
 
-        await fileProcessor.DeletePhotos(photosToDelete, cancellationToken);
+        var deletedPhotos = await fileProcessor.DeletePhotos(photosToDelete, cancellationToken);
+        if (deletedPhotos.Count == 0)
+            return Results.NotFound();
 
         await signalChannel.PublishAsync(request.SignalRConnectionId);
-        
+
+        var unmatchedPhotos = request.PhotoPaths.Where(path => !deletedPhotos.Contains(path)).ToList();
         return Results.Ok(new { unmatchedPhotos });
     }
 }

@@ -11,8 +11,8 @@ namespace Synology.Photos.Slideshow.Api.Slideshow.Services;
 /// </summary>
 public sealed partial class FileProcessor : IFileProcessor
 {
-    // Serializes favorite toggles so concurrent requests cannot race on the same files
-    private static readonly SemaphoreSlim ToggleFavoriteLock = new(1, 1);
+    // Prevents deletes and favorite toggles from racing on the same files.
+    private static readonly SemaphoreSlim PhotoChangeLock = new(1, 1);
 
     private readonly IOptionsMonitor<SynoApiOptions> _synoApiOptions;
     private readonly ILogger<FileProcessor> _logger;
@@ -90,45 +90,60 @@ public sealed partial class FileProcessor : IFileProcessor
     /// <summary>
     /// Deletes the specified photos from the download directory.
     /// </summary>
-    /// <param name="photosToDelete">The list of photo names to delete from the download directory.</param>
+    /// <param name="photosToDelete">Case-sensitive paths relative to the download directory, with forward slashes.</param>
     /// <param name="cancellationToken">Token to monitor for cancellation requests.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    public async Task DeletePhotos(IList<string> photosToDelete, CancellationToken cancellationToken)
+    /// <returns>The relative paths deleted, including associated thumbnails.</returns>
+    public async Task<IReadOnlySet<string>> DeletePhotos(IList<string> photosToDelete, CancellationToken cancellationToken)
     {
         var rootPath = _synoApiOptions.CurrentValue.DownloadAbsolutePath;
+        var deletedPhotos = new HashSet<string>(StringComparer.Ordinal);
 
         if (!Directory.Exists(rootPath))
         {
             _logger.LogWarning("Directory '{RootPath}' does not exist", rootPath);
-            return;
+            return deletedPhotos;
         }
 
-        await Task.Run(() =>
+        await PhotoChangeLock.WaitAsync(cancellationToken);
+
+        try
         {
-            foreach (var currentPhoto in photosToDelete)
+            await Task.Run(() =>
             {
-                LogDeletingPhotoWithNameName(currentPhoto);
+                var filesByRelativePath = Directory.EnumerateFiles(rootPath, "*", SearchOption.AllDirectories)
+                    .Where(StringExtensions.IsNotDsmThumbnailDir)
+                    .ToDictionary(
+                        path => Path.GetRelativePath(rootPath, path).Replace(Path.DirectorySeparatorChar, '/'),
+                        StringComparer.Ordinal);
 
-                var photoPath = FindFilePath(rootPath, currentPhoto);
+                foreach (var relativePath in photosToDelete)
+                {
+                    if (!filesByRelativePath.Remove(relativePath, out var photoPath))
+                        continue;
 
-                if (photoPath is null) 
-                    continue;
-                
-                File.Delete(photoPath);
+                    LogDeletingPhotoWithNameName(relativePath);
+                    File.Delete(photoPath);
+                    deletedPhotos.Add(relativePath);
 
-                if (currentPhoto.EndsWith($"{ThumbnailPostfix}.webp", StringComparison.OrdinalIgnoreCase)) 
-                    continue;
-                    
-                var thumbnailName = $"{Path.GetFileNameWithoutExtension(currentPhoto)}{ThumbnailPostfix}.webp";
-                var thumbnailPath = FindFilePath(rootPath, thumbnailName);
+                    if (relativePath.EndsWith($"{ThumbnailPostfix}.webp", StringComparison.OrdinalIgnoreCase))
+                        continue;
 
-                if (thumbnailPath is null) 
-                    continue;
-                    
-                LogDeletingPhotoWithNameName(thumbnailName);
-                File.Delete(thumbnailPath);
-            }
-        }, cancellationToken);
+                    var thumbnailRelativePath = $"{Path.ChangeExtension(relativePath, null)}{ThumbnailPostfix}.webp";
+                    if (!filesByRelativePath.Remove(thumbnailRelativePath, out var thumbnailPath))
+                        continue;
+
+                    LogDeletingPhotoWithNameName(thumbnailRelativePath);
+                    File.Delete(thumbnailPath);
+                    deletedPhotos.Add(thumbnailRelativePath);
+                }
+            }, cancellationToken);
+
+            return deletedPhotos;
+        }
+        finally
+        {
+            PhotoChangeLock.Release();
+        }
     }
 
     /// <summary>
@@ -150,7 +165,7 @@ public sealed partial class FileProcessor : IFileProcessor
         var photoFileName = ToPhotoFileName(photoName);
         var thumbnailFileName = ToThumbnailFileName(photoFileName);
 
-        await ToggleFavoriteLock.WaitAsync(cancellationToken);
+        await PhotoChangeLock.WaitAsync(cancellationToken);
 
         try
         {
@@ -180,7 +195,7 @@ public sealed partial class FileProcessor : IFileProcessor
         }
         finally
         {
-            ToggleFavoriteLock.Release();
+            PhotoChangeLock.Release();
         }
     }
 
@@ -215,13 +230,6 @@ public sealed partial class FileProcessor : IFileProcessor
         }
 
         return (Path.Combine(destDir, candidateName), Path.Combine(destDir, ToThumbnailFileName(candidateName)));
-    }
-
-    private static string? FindFilePath(string rootPath, string fileName)
-    {
-        return Directory
-            .EnumerateFiles(rootPath, fileName, SearchOption.AllDirectories)
-            .FirstOrDefault(StringExtensions.IsNotDsmThumbnailDir);
     }
 
     private static async Task UnzipPhotos(string zipPath, string extractPath, CancellationToken cancellationToken)

@@ -88,7 +88,7 @@ public sealed partial class PhotosService : IPhotosService
                 FileFormat = WebpFileFormatType.Lossy
             }, cancellationToken: cancellationToken);
 
-            photosToDelete.Add(Path.GetRelativePath(_rootPath, photo));
+            photosToDelete.Add(Path.GetRelativePath(_rootPath, photo).Replace(Path.DirectorySeparatorChar, '/'));
         }
 
         stopwatch.Stop();

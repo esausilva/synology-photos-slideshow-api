@@ -14,9 +14,9 @@ public class DeletePhotosRequestValidatorTests
     }
 
     [Test]
-    public async Task Assert_Validator_Fails_When_PhotoNames_Is_Null()
+    public async Task Assert_Validator_Fails_When_PhotoPaths_Is_Null()
     {
-        var request = new DeletePhotosRequest(PhotoNames: null!, SignalRConnectionId: null);
+        var request = new DeletePhotosRequest(PhotoPaths: null!, SignalRConnectionId: null);
 
         var result = await _validator!.ValidateAsync(request);
 
@@ -25,14 +25,14 @@ public class DeletePhotosRequestValidatorTests
             .IsFalse();
 
         await Assert
-            .That(result.Errors.Any(e => e.PropertyName == nameof(DeletePhotosRequest.PhotoNames)))
+            .That(result.Errors.Any(e => e.PropertyName == nameof(DeletePhotosRequest.PhotoPaths)))
             .IsTrue();
     }
 
     [Test]
-    public async Task Assert_Validator_Passes_When_PhotoNames_Is_Empty()
+    public async Task Assert_Validator_Passes_When_PhotoPaths_Is_Empty()
     {
-        var request = new DeletePhotosRequest(PhotoNames: [], SignalRConnectionId: null);
+        var request = new DeletePhotosRequest(PhotoPaths: [], SignalRConnectionId: null);
 
         var result = await _validator!.ValidateAsync(request);
 
@@ -42,10 +42,10 @@ public class DeletePhotosRequestValidatorTests
     }
 
     [Test]
-    public async Task Assert_Validator_Passes_When_PhotoNames_Has_Items()
+    public async Task Assert_Validator_Passes_When_PhotoPaths_Has_Items()
     {
         var request = new DeletePhotosRequest(
-            PhotoNames: ["photo1.webp", "photo2.webp"],
+            PhotoPaths: ["photo1.webp", "photo2.webp"],
             SignalRConnectionId: "connection-id");
 
         var result = await _validator!.ValidateAsync(request);
@@ -59,7 +59,7 @@ public class DeletePhotosRequestValidatorTests
     public async Task Assert_Validator_Passes_When_SignalRConnectionId_Is_Null()
     {
         var request = new DeletePhotosRequest(
-            PhotoNames: ["photo1.webp"],
+            PhotoPaths: ["photo1.webp"],
             SignalRConnectionId: null);
 
         var result = await _validator!.ValidateAsync(request);

@@ -162,7 +162,7 @@ sequenceDiagram
     participant Sig as SignalR Hub
     participant Others as Other Clients
 
-    Client->>EP: POST /photos/bulk-delete (PhotoNames, SignalRConnectionId)
+    Client->>EP: POST /photos/bulk-delete (PhotoPaths, SignalRConnectionId)
     EP->>Svc: GetSlides() to verify existence
     EP->>FS: Delete Files
     EP->>Chan: Publish(SignalRConnectionId)

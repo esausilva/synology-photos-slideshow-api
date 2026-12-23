@@ -237,26 +237,26 @@ POST /photos/bulk-delete
 
 This endpoint deletes photos from the slideshow folder. 
 
-Accepts the list of photo names to delete and an optional SignalR connection ID to avoid sending a refresh signal to the requester.
+Accepts case-sensitive photo paths relative to the slideshow folder and an optional SignalR connection ID. Use forward slashes for nested paths.
 
 The request body is a JSON object:
 
 ```json
 {
-  "photoNames": [
-    "20240303_154856.jpg",
-    "20240818_154700.jpg"
+  "photoPaths": [
+    "20240303_154856.webp",
+    "favorites/20240818_154700.webp"
   ],
   "signalRConnectionId": "optional-connection-id"
 }
 ```
 
 Behavior:
-- Validates the request using Fluent Validation (e.g., `PhotoNames` is mandatory).
+- Validates the request using Fluent Validation. The `photoPaths` field is required.
 - Deletes only from the local slideshow folder (not from the original NAS location).
 - Batches the SignalR refresh notifications using `FavoritesWatcherOptions.DebounceDelayInSeconds`. The requester is excluded when all changes in the batch came from its connection.
-- Returns a list of `unmatchedPhotos`.
-- Returns `404` if nothing matched.
+- Returns requested paths that were not deleted in `unmatchedPhotos`.
+- Returns `404` if no requested photo was deleted.
 
 #### Response Codes
 
@@ -275,8 +275,8 @@ Example of the validation error response:
   "title": "One or more validation errors occurred.",
   "status": 400,
   "errors": {
-    "PhotoNames": [
-      "'Photo Names' must not be empty."
+    "PhotoPaths": [
+      "'Photo Paths' must not be empty."
     ]
   },
   "traceId": "00-4cda575df9037c39e089b9f0f240b728-17f61773bce7cd46-00"
@@ -288,8 +288,8 @@ An example of the success response:
 ```json
 {
   "unmatchedPhotos": [
-    "20240818_154700.jpg",
-    "20250403_080106.jpg"
+    "favorites/20240818_154700.webp",
+    "20250403_080106.webp"
   ]
 }
 ```

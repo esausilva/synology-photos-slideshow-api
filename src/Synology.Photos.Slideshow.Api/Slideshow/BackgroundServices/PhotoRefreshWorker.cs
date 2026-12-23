@@ -11,17 +11,20 @@ public sealed partial class PhotoRefreshWorker : BackgroundService
     private readonly IPhotoRefreshSignalChannel _signalChannel;
     private readonly IOptionsMonitor<FavoritesWatcherOptions> _watcherOptions;
     private readonly IHubContext<SlideshowHub, ISlideshowHub> _hubContext;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<PhotoRefreshWorker> _logger;
 
     public PhotoRefreshWorker(
         IPhotoRefreshSignalChannel signalChannel,
         IOptionsMonitor<FavoritesWatcherOptions> watcherOptions,
         IHubContext<SlideshowHub, ISlideshowHub> hubContext,
+        TimeProvider timeProvider,
         ILogger<PhotoRefreshWorker> logger)
     {
         _signalChannel = signalChannel;
         _watcherOptions = watcherOptions;
         _hubContext = hubContext;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -51,8 +54,8 @@ public sealed partial class PhotoRefreshWorker : BackgroundService
 
                 while (!stoppingToken.IsCancellationRequested)
                 {
-                    using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                    timeoutCts.CancelAfter(debounceDelay);
+                    using var delayCts = new CancellationTokenSource(debounceDelay, _timeProvider);
+                    using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, delayCts.Token);
 
                     try
                     {

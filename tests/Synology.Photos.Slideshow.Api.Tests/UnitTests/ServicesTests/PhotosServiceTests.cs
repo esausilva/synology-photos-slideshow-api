@@ -87,7 +87,7 @@ public class PhotosServiceTests
         await harness.FileProcessor
             .Received(1)
             .DeletePhotos(
-                Arg.Is<IList<string>>(l => l.Count == 1 && l[0] == Path.Combine("favorites", "fav.jpg")),
+                Arg.Is<IList<string>>(l => l.Count == 1 && l[0] == "favorites/fav.jpg"),
                 Arg.Any<CancellationToken>());
     }
 
@@ -202,7 +202,7 @@ public class PhotosServiceTests
         await harness.FileProcessor
             .Received(1)
             .DeletePhotos(
-                Arg.Is<IList<string>>(l => l.Count == 1 && l[0] == Path.Combine("favorites", "trip.jpg")),
+                Arg.Is<IList<string>>(l => l.Count == 1 && l[0] == "favorites/trip.jpg"),
                 Arg.Any<CancellationToken>());
     }
 

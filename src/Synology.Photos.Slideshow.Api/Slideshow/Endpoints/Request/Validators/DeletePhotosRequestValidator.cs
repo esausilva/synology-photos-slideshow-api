@@ -6,7 +6,7 @@ public class DeletePhotosRequestValidator : AbstractValidator<DeletePhotosReques
 {
     public DeletePhotosRequestValidator()
     {
-        RuleFor(request => request.PhotoNames)
+        RuleFor(request => request.PhotoPaths)
             .NotNull();
     }
 }

@@ -94,14 +94,16 @@ public class FileProcessorTests
     public async Task Assert_DeletePhotos_Deletes_Only_Specified_Files()
     {
         using var temp = new TempDirectory();
-        var keepPath = temp.WriteFile("keep.webp", "binary");
+        var keepPath = temp.WriteFile("prefix-keep.webp", "binary");
         temp.WriteFile("delete-1.webp", "binary");
         temp.WriteFile("delete-2.webp", "binary");
 
         var processor = CreateProcessor(temp.Path);
 
-        await processor.DeletePhotos(["delete-1.webp", "delete-2.webp"], CancellationToken.None);
+        var deletedPhotos = await processor.DeletePhotos(
+            ["delete-1.webp", "delete-2.webp", "keep.webp"], CancellationToken.None);
 
+        await Assert.That(deletedPhotos.SetEquals(["delete-1.webp", "delete-2.webp"])).IsTrue();
         await Assert
             .That(File.Exists(keepPath))
             .IsTrue();
@@ -132,6 +134,46 @@ public class FileProcessorTests
         await Assert
             .That(Directory.GetFiles(temp.Path).Length)
             .IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Assert_DeletePhotos_Targets_Each_Path_When_Filenames_Match(bool includeRootPhoto)
+    {
+        using var temp = new TempDirectory();
+        var rootPhoto = temp.WriteFile("dupe.webp", "binary");
+        var rootThumbnail = temp.WriteFile("dupe__thumb.webp", "binary");
+        var favoritePhoto = temp.WriteFile("favorites/dupe.webp", "binary");
+        var favoriteThumbnail = temp.WriteFile("favorites/dupe__thumb.webp", "binary");
+        var processor = CreateProcessor(temp.Path);
+
+        IList<string> requestedPaths = includeRootPhoto
+            ? ["favorites/dupe.webp", "dupe.webp"]
+            : ["favorites/dupe.webp"];
+        var deletedPaths = await processor.DeletePhotos(requestedPaths, CancellationToken.None);
+
+        await Assert.That(deletedPaths.Count).IsEqualTo(includeRootPhoto ? 4 : 2);
+        await Assert.That(File.Exists(favoritePhoto)).IsFalse();
+        await Assert.That(File.Exists(favoriteThumbnail)).IsFalse();
+        await Assert.That(File.Exists(rootPhoto)).IsEqualTo(!includeRootPhoto);
+        await Assert.That(File.Exists(rootThumbnail)).IsEqualTo(!includeRootPhoto);
+    }
+
+    [Test]
+    public async Task Assert_DeletePhotos_Retry_Does_Not_Fall_Back_To_Another_Photo()
+    {
+        using var temp = new TempDirectory();
+        var rootPhoto = temp.WriteFile("Case.webp", "binary");
+        var favoritePhoto = temp.WriteFile("favorites/case.webp", "binary");
+        var processor = CreateProcessor(temp.Path);
+
+        await processor.DeletePhotos(["Case.webp"], CancellationToken.None);
+        var deletedPaths = await processor.DeletePhotos(["Case.webp", "favorites/Case.webp"], CancellationToken.None);
+
+        await Assert.That(deletedPaths.Count).IsEqualTo(0);
+        await Assert.That(File.Exists(rootPhoto)).IsFalse();
+        await Assert.That(File.Exists(favoritePhoto)).IsTrue();
     }
 
     [Test]

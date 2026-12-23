@@ -45,6 +45,7 @@ public static class ConfigurationExtensions
             services.AddSingleton<IPhotoProcessingChannel, PhotoProcessingChannel>();
             services.AddSingleton<IPhotoThumbnailProcessingChannel, PhotoThumbnailProcessingChannel>();
             services.AddSingleton<IPhotoRefreshSignalChannel, PhotoRefreshSignalChannel>();
+            services.AddSingleton(TimeProvider.System);
             services.AddTransient<INasPhotoSearchService, NasPhotoSearchService>();
             services.AddTransient<IFileStation, FileStation>();
             services.AddTransient<IFileProcessor, FileProcessor>();
