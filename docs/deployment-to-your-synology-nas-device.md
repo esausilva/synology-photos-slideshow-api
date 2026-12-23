@@ -59,7 +59,7 @@ To configure the project, copy [`.env.example`](../deployment/.env.example) to `
 | `PhotoDownloadScheduledJobOptions__Hour` | `12` | Hour of the day to run the scheduled job (24-hour format: `0`–`23`). |
 | `PhotoDownloadScheduledJobOptions__Minute` | `3` | Minute of the hour to run the scheduled job (`0`–`59`). |
 | `PhotoDownloadScheduledJobOptions__TimeZoneId` | `America/Chicago` | Valid IANA time zone ID for the scheduled job (e.g., `America/New_York`). |
-| `FavoritesWatcherOptions__DebounceDelayInSeconds` | `10` | Seconds to wait before processing new photos placed in `favorites` (default: `10`). |
+| `PhotoChangeOptions__DebounceDelayInSeconds` | `10` | Quiet period in seconds before processing favorites-folder additions or sending refresh notifications after photo deletions and favorite toggles. |
 | `ConnectionStrings__Redis` | `redis.slideshow:6379,abortConnect=false,connectTimeout=10000` | Redis connection string pointing to the Redis service container. |
 | `SLIDES_VOLUME_PATH` | `./.slides` | Host folder path on your NAS to store downloaded photos and thumbnails. |
 | `LOGS_VOLUME_PATH` | `./.logs` | Host folder path on your NAS to store API rolling logs. |
@@ -68,6 +68,8 @@ To configure the project, copy [`.env.example`](../deployment/.env.example) to `
 | `CLIENT__API_BASE_URL` | `http://<<SERVER_IP>>:5097` | External API URL accessible by web browsers and SignalR on your local network. |
 
 Refer to [Photo Location](./photo-location.md) and [Redis](./redis.md) for geolocation and caching details, including getting a Google Maps API key.
+
+When upgrading an existing deployment, carry any custom debounce value over to `PhotoChangeOptions__DebounceDelayInSeconds` and recreate the API container with the updated Compose file.
 
 ### Deploying the Project
 
@@ -152,7 +154,7 @@ The environment variables will be as follows:
 | PhotoDownloadScheduledJobOptions:Hour       | 12                                                         |
 | PhotoDownloadScheduledJobOptions:Minute     | 3                                                          |
 | PhotoDownloadScheduledJobOptions:TimeZoneId | America/Chicago                                            |
-| FavoritesWatcherOptions:DebounceDelayInSeconds | 10                                                    |
+| PhotoChangeOptions:DebounceDelayInSeconds | 10                                                    |
 | ConnectionStrings:Redis                   | [[SERVER_IP]]:6379,abortConnect=false,connectTimeout=10000 |
 
 Refer to [Photo Location](./photo-location.md) and [Redis](./redis.md) for geolocation and caching, including getting the Google Maps API.

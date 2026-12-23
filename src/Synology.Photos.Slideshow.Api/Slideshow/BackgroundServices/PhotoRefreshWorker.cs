@@ -9,20 +9,20 @@ namespace Synology.Photos.Slideshow.Api.Slideshow.BackgroundServices;
 public sealed partial class PhotoRefreshWorker : BackgroundService
 {
     private readonly IPhotoRefreshSignalChannel _signalChannel;
-    private readonly IOptionsMonitor<FavoritesWatcherOptions> _watcherOptions;
+    private readonly IOptionsMonitor<PhotoChangeOptions> _photoChangeOptions;
     private readonly IHubContext<SlideshowHub, ISlideshowHub> _hubContext;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<PhotoRefreshWorker> _logger;
 
     public PhotoRefreshWorker(
         IPhotoRefreshSignalChannel signalChannel,
-        IOptionsMonitor<FavoritesWatcherOptions> watcherOptions,
+        IOptionsMonitor<PhotoChangeOptions> photoChangeOptions,
         IHubContext<SlideshowHub, ISlideshowHub> hubContext,
         TimeProvider timeProvider,
         ILogger<PhotoRefreshWorker> logger)
     {
         _signalChannel = signalChannel;
-        _watcherOptions = watcherOptions;
+        _photoChangeOptions = photoChangeOptions;
         _hubContext = hubContext;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -49,7 +49,7 @@ public sealed partial class PhotoRefreshWorker : BackgroundService
                 DrainSignals(senderConnectionIds);
 
                 // 2. Debounce: Wait for a period of silence
-                var debounceDelay = TimeSpan.FromSeconds(_watcherOptions.CurrentValue.DebounceDelayInSeconds);
+                var debounceDelay = TimeSpan.FromSeconds(_photoChangeOptions.CurrentValue.DebounceDelayInSeconds);
                 LogChangeDetectedWaitingDelaySecondsForSilence(debounceDelay.TotalSeconds);
 
                 while (!stoppingToken.IsCancellationRequested)

@@ -88,9 +88,9 @@ public static class ConfigurationExtensions
                 .Bind(configuration.GetSection(nameof(PhotoDownloadScheduledJobOptions)));
 
             services
-                .AddOptionsWithValidateOnStart<FavoritesWatcherOptions>()
+                .AddOptionsWithValidateOnStart<PhotoChangeOptions>()
                 .ValidateDataAnnotations()
-                .Bind(configuration.GetSection(nameof(FavoritesWatcherOptions)));
+                .Bind(configuration.GetSection(nameof(PhotoChangeOptions)));
         }
         
         private void ConfigureLocationService(ConfigurationManager configuration)

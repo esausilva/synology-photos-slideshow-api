@@ -12,7 +12,7 @@ public sealed partial class FavoritesFolderWatcherWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IOptionsMonitor<SynoApiOptions> _synoApiOptions;
-    private readonly IOptionsMonitor<FavoritesWatcherOptions> _watcherOptions;
+    private readonly IOptionsMonitor<PhotoChangeOptions> _photoChangeOptions;
     private readonly IHubContext<SlideshowHub, ISlideshowHub> _hubContext;
     private readonly ILogger<FavoritesFolderWatcherWorker> _logger;
     
@@ -22,13 +22,13 @@ public sealed partial class FavoritesFolderWatcherWorker : BackgroundService
     public FavoritesFolderWatcherWorker(
         IServiceScopeFactory scopeFactory,
         IOptionsMonitor<SynoApiOptions> synoApiOptions,
-        IOptionsMonitor<FavoritesWatcherOptions> watcherOptions,
+        IOptionsMonitor<PhotoChangeOptions> photoChangeOptions,
         IHubContext<SlideshowHub, ISlideshowHub> hubContext,
         ILogger<FavoritesFolderWatcherWorker> logger)
     {
         _scopeFactory = scopeFactory;
         _synoApiOptions = synoApiOptions;
-        _watcherOptions = watcherOptions;
+        _photoChangeOptions = photoChangeOptions;
         _hubContext = hubContext;
         _logger = logger;
 
@@ -82,7 +82,7 @@ public sealed partial class FavoritesFolderWatcherWorker : BackgroundService
                 _signalChannel.Reader.TryRead(out _);
 
                 // 2. Debounce: Wait for a period of silence
-                var debounceDelay = TimeSpan.FromSeconds(_watcherOptions.CurrentValue.DebounceDelayInSeconds);
+                var debounceDelay = TimeSpan.FromSeconds(_photoChangeOptions.CurrentValue.DebounceDelayInSeconds);
                 LogChangeDetectedWaitingDelaySecondsForSilence(debounceDelay.TotalSeconds);
 
                 while (!stoppingToken.IsCancellationRequested)

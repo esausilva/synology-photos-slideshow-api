@@ -254,7 +254,7 @@ The request body is a JSON object:
 Behavior:
 - Validates the request using Fluent Validation. The `photoPaths` field is required.
 - Deletes only from the local slideshow folder (not from the original NAS location).
-- Batches the SignalR refresh notifications using `FavoritesWatcherOptions.DebounceDelayInSeconds`. The requester is excluded when all changes in the batch came from its connection.
+- Batches the SignalR refresh notifications using `PhotoChangeOptions:DebounceDelayInSeconds`. The requester is excluded when all changes in the batch came from its connection.
 - Returns requested paths that were not deleted in `unmatchedPhotos`.
 - Returns `404` if no requested photo was deleted.
 
@@ -430,7 +430,7 @@ Example configuration in `appsettings.json`:
 
 ```json
 {
-  "FavoritesWatcherOptions": {
+  "PhotoChangeOptions": {
     "DebounceDelayInSeconds": 10
   }
 }
@@ -478,7 +478,7 @@ Update the following app settings in `appsettings.json` or create a .NET User Se
     "Minute": 3,
     "TimeZoneId": "America/Chicago"
   },
-  "FavoritesWatcherOptions": {
+  "PhotoChangeOptions": {
     "DebounceDelayInSeconds": 10
   }
   "ConnectionStrings": {
@@ -505,7 +505,7 @@ Update the following app settings in `appsettings.json` or create a .NET User Se
 | `PhotoDownloadScheduledJobOptions.Hour`       | Hour of the day to run the job (24-hour format)                  | 0-23                                                                               |
 | `PhotoDownloadScheduledJobOptions.Minute`     | Minute of the hour to run the job                                | 0-59                                                                               |
 | `PhotoDownloadScheduledJobOptions.TimeZoneId` | IANA time zone ID used to schedule the job                       | e.g., `America/Chicago`, `America/New_York`                                        |
-| `FavoritesWatcherOptions.DebounceDelayInSeconds` | Quiet period before processing favorites folder events or sending refresh notifications for photo deletions and favorite toggles | **10** (default)                                                                   |
+| `PhotoChangeOptions.DebounceDelayInSeconds` | Quiet period before processing favorites folder events or sending refresh notifications for photo deletions and favorite toggles | **10** (default)                                                                   |
 | `ConnectionStrings.Redis`                   | Redis connection string                                          | e.g.,`localhost:6379,abortConnect=false,connectTimeout=10000`                      |
 
 Refer to [Endpoints](#endpoints) on how to call the API endpoints.
@@ -549,7 +549,7 @@ services:
       - PhotoDownloadScheduledJobOptions:Hour=12
       - PhotoDownloadScheduledJobOptions:Minute=3
       - PhotoDownloadScheduledJobOptions:TimeZoneId=America/Chicago
-      - FavoritesWatcherOptions:DebounceDelayInSeconds=10
+      - PhotoChangeOptions:DebounceDelayInSeconds=10
       - ConnectionStrings:Redis=redis.slideshow:6379,abortConnect=false,connectTimeout=10000
     volumes:
       - ./.slides:/app/slides

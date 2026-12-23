@@ -224,7 +224,7 @@ No database — file system is the persistent store. Photos saved to `/app/slide
 
 ### Configuration
 
-Key `appsettings.json` sections: `UriBase` (NAS connection), `SynologyUser` (credentials), `SynoApiOptions` (search folders, download count/path), `ThirdPartyServices` (feature flags for geolocation/Redis), `GoogleMapsOptions` (geocoding API), `PhotoDownloadScheduledJobOptions` (weekly job schedule with timezone), `FavoritesWatcherOptions` (debounced folder monitoring).
+Key `appsettings.json` sections include `UriBase` (NAS connection), `SynologyUser` (credentials), `SynoApiOptions` (search folders, download count/path), `ThirdPartyServices` (feature flags for geolocation/Redis), `GoogleMapsOptions` (geocoding API), `PhotoDownloadScheduledJobOptions` (weekly job schedule with timezone), and `PhotoChangeOptions` (debounce for favorites-folder additions and SignalR refreshes after photo deletions and favorite toggles).
 
 ### No Authentication
 

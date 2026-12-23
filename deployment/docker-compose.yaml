@@ -25,7 +25,7 @@ services:
       - PhotoDownloadScheduledJobOptions:Hour=${PhotoDownloadScheduledJobOptions__Hour:-12}
       - PhotoDownloadScheduledJobOptions:Minute=${PhotoDownloadScheduledJobOptions__Minute:-3}
       - PhotoDownloadScheduledJobOptions:TimeZoneId=${PhotoDownloadScheduledJobOptions__TimeZoneId:-America/Chicago}
-      - FavoritesWatcherOptions:DebounceDelayInSeconds=${FavoritesWatcherOptions__DebounceDelayInSeconds:-10}
+      - PhotoChangeOptions:DebounceDelayInSeconds=${PhotoChangeOptions__DebounceDelayInSeconds:-10}
       - ConnectionStrings:Redis=${ConnectionStrings__Redis:-redis.slideshow:6379,abortConnect=false,connectTimeout=10000}
     volumes:
       - ${SLIDES_VOLUME_PATH:-./.slides}:/app/slides:rw

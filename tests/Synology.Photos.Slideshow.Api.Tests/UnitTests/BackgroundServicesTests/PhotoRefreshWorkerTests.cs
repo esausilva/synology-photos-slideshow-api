@@ -21,7 +21,7 @@ public class PhotoRefreshWorkerTests
     {
         var channel = new ObservedRefreshChannel();
         var clock = new FakeTimeProvider();
-        var options = new OptionsMonitorStub<FavoritesWatcherOptions>(new() { DebounceDelayInSeconds = 5 });
+        var options = new OptionsMonitorStub<PhotoChangeOptions>(new() { DebounceDelayInSeconds = 5 });
         var hubContext = Substitute.For<IHubContext<SlideshowHub, ISlideshowHub>>();
         var allClients = Substitute.For<ISlideshowHub>();
         var otherClients = Substitute.For<ISlideshowHub>();
