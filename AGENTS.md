@@ -43,11 +43,24 @@ git tag --list 'v*.*.*' --sort=-version:refname
 git log -1 --oneline origin/main
 ```
 
-Replace the example version with the selected version, then create and push the annotated tag.
+Review the commits from the preceding release tag through `origin/main`. Write a plain-text annotation in `tag-message.txt` using the `v1.0.0` tag format. Start with `Release vX.Y.Z - Short Release Summary`, add a brief overview, then list the changes in dash bullets under `Key Features & Highlights:`. Keep the annotation emoji-free.
+
+```text
+Release v1.2.3 - Short Release Summary
+
+Briefly summarize what shipped in this release.
+
+Key Features & Highlights:
+- Feature or fix: Describe the change and its impact.
+- Deployment or maintenance: Summarize related updates if applicable.
+```
+
+Replace the example version with the selected version in both the annotation and the commands. Create the annotated tag from the message file and review its contents before pushing.
 
 ```bash
 release_tag=v1.2.3
-git tag -a "$release_tag" origin/main -m "Release $release_tag"
+git tag -a "$release_tag" origin/main -F tag-message.txt
+git tag --list --format='%(contents)' "$release_tag"
 git push origin "refs/tags/$release_tag"
 ```
 
@@ -69,10 +82,16 @@ git diff --stat "$previous_tag" "$release_tag"
 
 Use a title in the form `vX.Y.Z - Short Release Summary`. Follow the headings and bold bullet labels from the [v1.0.0 release](https://github.com/esausilva/synology-photos-slideshow-api/releases/tag/v1.0.0). Keep the title and body emoji-free. Group related changes in the bullets and use the actual version without the leading `v` in the versioned Docker pull command.
 
+When a release contains breaking changes, include `## Breaking Changes` immediately after `## Overview`. Explain what existing users must change when upgrading, such as request fields, configuration keys, runtime versions, or deployment steps.
+
 ````markdown
 ## Overview
 
 Summarize the release in a short paragraph.
+
+## Breaking Changes
+
+Include this section only when the release contains breaking changes. Describe the impact and the steps to upgrade.
 
 ## Key Capabilities
 
