@@ -4,7 +4,7 @@ NOTE TO AI: CLAUDE.md is a symlink to this file. When modifying this file, prese
 
 ## Project Overview
 
-.NET 10 ASP.NET Core API that downloads random photos from a Synology NAS, converts them to WebP format, and serves them for a slideshow client. Uses SignalR for real-time client notifications, Hangfire for scheduled background jobs, and channel-based workers for async photo/thumbnail processing.
+.NET 11 ASP.NET Core API that downloads random photos from a Synology NAS, converts them to WebP format, and serves them for a slideshow client. Uses SignalR for real-time client notifications, Hangfire for scheduled background jobs, and channel-based workers for async photo/thumbnail processing.
 
 ## Build & Run Commands
 
@@ -127,7 +127,7 @@ dotnet test --collect "Code Coverage"
 
 dotnet test -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml                                                                                                                                                     
 dotnet reportgenerator \
--reports:"tests/Synology.Photos.Slideshow.Api.Tests/bin/Debug/net10.0/TestResults/coverage.cobertura.xml" \
+-reports:"tests/Synology.Photos.Slideshow.Api.Tests/bin/Debug/net11.0/TestResults/coverage.cobertura.xml" \
 -targetdir:"coverage-report" \
 -reporttypes:"Html;TextSummary" \
 -assemblyfilters:"+Synology.Photos.Slideshow.Api" \
@@ -211,7 +211,7 @@ Photo download is async: endpoint queues work into a `System.Threading.Channels`
 
 ### Patterns & Conventions
 
-- **Prefer .NET 10 and C# 14 compatible code and features**
+- **Prefer .NET 11-compatible code and features**
 - **Follow clean code best practices** (e.g., Single Responsibility Principle, descriptive naming, extracting complex logic into helper methods)
 - **FluentResults** `Result<T>` pattern for service-layer error handling (not exceptions)
 - **FluentValidation** for request validation
